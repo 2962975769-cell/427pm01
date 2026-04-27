@@ -1,9 +1,11 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_jwt_extended import JWTManager
 from flask_security import Security, SQLAlchemyUserDatastore
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from config import config
 
 db = SQLAlchemy()
@@ -11,10 +13,12 @@ migrate = Migrate()
 login_manager = LoginManager()
 jwt = JWTManager()
 security = None
+limiter = None
 
 login_manager.login_view = 'auth.login'
 login_manager.login_message = '请先登录以访问此页面。'
 login_manager.session_protection = 'strong'
+
 
 def create_app(config_name='default'):
     app = Flask(__name__)
@@ -25,6 +29,14 @@ def create_app(config_name='default'):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     jwt.init_app(app)
+    
+    global limiter
+    limiter = Limiter(
+        app=app,
+        key_func=get_remote_address,
+        default_limits=[app.config.get('RATELIMIT_DEFAULT', '200 per day;50 per hour')],
+        enabled=app.config.get('RATELIMIT_ENABLED', True)
+    )
     
     from app.models.user import User, Role
     user_datastore = SQLAlchemyUserDatastore(db, User, Role)
@@ -66,6 +78,16 @@ def create_app(config_name='default'):
     @app.errorhandler(403)
     def forbidden_error(e):
         return render_template('errors/403.html'), 403
+    
+    @app.errorhandler(429)
+    def ratelimit_handler(e):
+        if request.is_json:
+            return {
+                'success': False,
+                'message': '请求过于频繁，请稍后再试',
+                'error': 'RATE_LIMIT_EXCEEDED'
+            }, 429
+        return render_template('errors/403.html', message='请求过于频繁，请稍后再试'), 429
     
     @login_manager.user_loader
     def load_user(user_id):

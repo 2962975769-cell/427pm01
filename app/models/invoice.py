@@ -1,6 +1,15 @@
+import random
+import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from app import db
+
+
+def generate_unique_number(prefix, length=6):
+    timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+    random_part = random.randint(10**(length-1), 10**length - 1)
+    uuid_suffix = uuid.uuid4().hex[:4]
+    return f'{prefix}{timestamp}{random_part}{uuid_suffix}'
 
 class InvoiceType:
     VAT_SPECIAL = 'vat_special'
@@ -96,11 +105,7 @@ class Invoice(db.Model):
     
     def generate_invoice_number(self):
         if not self.invoice_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = Invoice.query.filter(
-                db.func.date(Invoice.created_at) == date.today()
-            ).count() + 1
-            self.invoice_number = f'INV{today}{count:06d}'
+            self.invoice_number = generate_unique_number('INV')
     
     def get_status_display(self):
         status_map = {

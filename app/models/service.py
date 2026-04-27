@@ -1,6 +1,15 @@
+import random
+import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from app import db
+
+
+def generate_unique_number(prefix, length=6):
+    timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+    random_part = random.randint(10**(length-1), 10**length - 1)
+    uuid_suffix = uuid.uuid4().hex[:4]
+    return f'{prefix}{timestamp}{random_part}{uuid_suffix}'
 
 class ServiceType(db.Model):
     __tablename__ = 'service_type'
@@ -172,11 +181,7 @@ class ServiceRequest(db.Model):
     
     def generate_request_number(self):
         if not self.request_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = ServiceRequest.query.filter(
-                db.func.date(ServiceRequest.created_at) == date.today()
-            ).count() + 1
-            self.request_number = f'SR{today}{count:05d}'
+            self.request_number = generate_unique_number('SR')
     
     def get_status_display(self):
         status_map = {

@@ -1,7 +1,16 @@
+import random
+import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from enum import Enum
 from app import db
+
+
+def generate_unique_number(prefix, length=6):
+    timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+    random_part = random.randint(10**(length-1), 10**length - 1)
+    uuid_suffix = uuid.uuid4().hex[:4]
+    return f'{prefix}{timestamp}{random_part}{uuid_suffix}'
 
 order_rooms = db.Table(
     'order_rooms',
@@ -114,11 +123,7 @@ class Order(db.Model):
     
     def generate_order_number(self):
         if not self.order_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = Order.query.filter(
-                db.func.date(Order.created_at) == date.today()
-            ).count() + 1
-            self.order_number = f'ORD{today}{count:05d}'
+            self.order_number = generate_unique_number('ORD')
     
     def get_nights(self):
         if self.check_in_date and self.check_out_date:
@@ -216,11 +221,7 @@ class Payment(db.Model):
     
     def generate_payment_number(self):
         if not self.payment_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = Payment.query.filter(
-                db.func.date(Payment.created_at) == date.today()
-            ).count() + 1
-            self.payment_number = f'PAY{today}{count:05d}'
+            self.payment_number = generate_unique_number('PAY')
     
     def get_payment_method_display(self):
         method_map = {

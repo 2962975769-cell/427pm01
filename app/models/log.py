@@ -66,7 +66,7 @@ class SystemLog(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     
     @classmethod
-    def log(cls, level, category, message, **kwargs):
+    def log(cls, level, category, message, commit=False, **kwargs):
         log_entry = cls(
             level=level,
             category=category,
@@ -74,7 +74,8 @@ class SystemLog(db.Model):
             **kwargs
         )
         db.session.add(log_entry)
-        db.session.commit()
+        if commit:
+            db.session.commit()
         return log_entry
     
     @classmethod
@@ -197,13 +198,14 @@ class AuditLog(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     
     @classmethod
-    def log_action(cls, action, **kwargs):
+    def log_action(cls, action, commit=False, **kwargs):
         audit_entry = cls(
             action=action,
             **kwargs
         )
         db.session.add(audit_entry)
-        db.session.commit()
+        if commit:
+            db.session.commit()
         return audit_entry
     
     @classmethod

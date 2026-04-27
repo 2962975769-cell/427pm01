@@ -1,6 +1,15 @@
+import random
+import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from app import db
+
+
+def generate_unique_number(prefix, length=6):
+    timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+    random_part = random.randint(10**(length-1), 10**length - 1)
+    uuid_suffix = uuid.uuid4().hex[:4]
+    return f'{prefix}{timestamp}{random_part}{uuid_suffix}'
 
 check_in_rooms = db.Table(
     'check_in_rooms',
@@ -131,11 +140,7 @@ class CheckIn(db.Model):
     
     def generate_check_in_number(self):
         if not self.check_in_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = CheckIn.query.filter(
-                db.func.date(CheckIn.created_at) == date.today()
-            ).count() + 1
-            self.check_in_number = f'CI{today}{count:05d}'
+            self.check_in_number = generate_unique_number('CI')
     
     def get_nights(self):
         if self.check_in_date and self.expected_check_out_date:
@@ -222,11 +227,7 @@ class CheckOut(db.Model):
     
     def generate_check_out_number(self):
         if not self.check_out_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = CheckOut.query.filter(
-                db.func.date(CheckOut.created_at) == date.today()
-            ).count() + 1
-            self.check_out_number = f'CO{today}{count:05d}'
+            self.check_out_number = generate_unique_number('CO')
     
     def calculate_total(self):
         total = (

@@ -1,7 +1,16 @@
+import random
+import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from enum import Enum
 from app import db
+
+
+def generate_unique_number(prefix, length=6):
+    timestamp = datetime.utcnow().strftime('%Y%m%d%H%M%S')
+    random_part = random.randint(10**(length-1), 10**length - 1)
+    uuid_suffix = uuid.uuid4().hex[:4]
+    return f'{prefix}{timestamp}{random_part}{uuid_suffix}'
 
 class TransactionType:
     ROOM_CHARGE = 'room_charge'
@@ -91,11 +100,7 @@ class Transaction(db.Model):
     
     def generate_transaction_number(self):
         if not self.transaction_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = Transaction.query.filter(
-                db.func.date(Transaction.created_at) == date.today()
-            ).count() + 1
-            self.transaction_number = f'TXN{today}{count:05d}'
+            self.transaction_number = generate_unique_number('TXN')
     
     def get_transaction_type_display(self):
         type_map = {
@@ -209,11 +214,7 @@ class Bill(db.Model):
     
     def generate_bill_number(self):
         if not self.bill_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = Bill.query.filter(
-                db.func.date(Bill.created_at) == date.today()
-            ).count() + 1
-            self.bill_number = f'BL{today}{count:05d}'
+            self.bill_number = generate_unique_number('BL')
     
     def get_status_display(self):
         status_map = {
@@ -327,11 +328,7 @@ class Folio(db.Model):
     
     def generate_folio_number(self):
         if not self.folio_number:
-            today = datetime.utcnow().strftime('%Y%m%d')
-            count = Folio.query.filter(
-                db.func.date(Folio.created_at) == date.today()
-            ).count() + 1
-            self.folio_number = f'FO{today}{count:05d}'
+            self.folio_number = generate_unique_number('FO')
     
     def __repr__(self):
         return f'<Folio {self.folio_number}>'
